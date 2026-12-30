@@ -19,6 +19,8 @@ from src.meta_config import MetaConfig
 from dataclasses import dataclass
 from src.config.config_utils import *
 
+_PARENT_DIR = MetaConfig().parent_project_dir
+
 
 @dataclass
 class HitlTrainConfig:
@@ -59,18 +61,18 @@ class HitlTrainConfig:
             min_slot_vehicle_area_ratio=1.1,  # 只有车位面积>=1.1倍车辆俯视面积的车位才可被选为目标
             vehicle=VehicleConfig(),
             scene_name_list=(
-                "/path/to/ParkingWorld/scene/xingzhenglou",
-                "/path/to/ParkingWorld/scene/huanjingxi_u",
+                os.path.join(_PARENT_DIR, "scene", "xingzhenglou"),
+                os.path.join(_PARENT_DIR, "scene", "huanjingxi_u"),
             ),
         ),
     )
 
     agent: AgentConfig = AgentConfig(
-        replay_memory_path="/path/to/data/replay_memory_hitl",
+        replay_memory_path=os.path.join(_PARENT_DIR, "replay_memory_hitl"),
         policy_type="sac",
         use_dropout=False,
 
-        agent_ckpt="/path/to/ParkingWorld/pretrained_model/e2e/SAC.pt",
+        agent_ckpt=os.path.join(_PARENT_DIR, "pretrained_model", "e2e", "SAC.pt"),
 
         vehicle=VehicleConfig(),
         actor_nn=ActorConfig(
@@ -125,7 +127,7 @@ class HitlTrainConfig:
         hitl=HitlConfig(
             enabled=True,
             human_buffer_size=2500,
-            human_buffer_path="/path/to/data/replay_memory_hitl",
+            human_buffer_path=os.path.join(_PARENT_DIR, "replay_memory_hitl"),
             human_sample_ratio=0.5,
             # 降低每回合写 hitl_stats.json 的频率，减轻 episode 结尾卡顿（需实时曲线可改为 1）
             stats_save_interval=10,

@@ -241,8 +241,8 @@ def evaluate_model(
 
     # 评估专用：保证主循环调用 third_pers_func 并发布 /third_pers（训练使用独立 TrainConfig，不受此处影响）
     cfg.env.simulator.minimal_training_observation = False
-    # 仅第三视角渲染：独立高斯场景 + 自车 PLY；环视与主 MultiGaussian 不变
-    cfg.env.eval_third_person_ego_gs_ply = "/path/to/ParkingWorld/asset/car_3dgs_scaled_new.ply"
+    # 仅第三视角渲染：如需叠加自车 3DGS 模型，可指定本地 .ply 路径（留空则仅渲染场景）
+    cfg.env.eval_third_person_ego_gs_ply = ""
     cfg.env.eval_third_person_slot_follow_ego = True
 
     # 设置模型路径
@@ -392,10 +392,12 @@ def evaluate_model(
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="评估训练好的模型性能")
+    from src.meta_config import MetaConfig
+    _default_ckpt = os.path.join(MetaConfig().parent_project_dir, "pretrained_model", "e2e", "SAC.pt")
     parser.add_argument(
         "--checkpoint",
         type=str,
-        default="/path/to/ParkingWorld/pretrained_model/e2e/SAC.pt",
+        default=_default_ckpt,
         help="模型权重文件路径"
     )
     parser.add_argument(

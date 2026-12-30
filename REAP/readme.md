@@ -105,7 +105,7 @@ python src/train/evaluate_model.py --checkpoint /path/to/ParkingWorld/pretrained
 
 人类在环交互代码位于 `src/train/`（`train_hitl.py`、`collect_hitl_demo.py`、`hitl_scheduler.py`、`hitl_slot_picker.py`、`hitl_visualizer.py`、`hitl_dashboard/`），配置文件为 `src/config/configs_hitl.py`。
 
-> 注意：运行在线仿真训练需先按 [src/simulator/README.md](src/simulator/README.md) 接入实现 `SimToolkit` 接口的 3DGS 仿真后端。
+> 注意：`src/simulator/` 已预编译为 Linux `x86_64` + Python `3.8` 的 `.so` 二进制，运行前请确保已启动 `roscore`、已设置 `export GAUSSIAN_PROJECT_DIR=/path/to/gaussian-splatting`，并从 Release `v1.0.0` 解压 `xingzhenglou_3dgs.zip`、`huanjingxi_u_3dgs.zip`、`sim_toolkit_maps.zip` 至仓库根目录 `scene/` 下（详见 [src/simulator/README.md](src/simulator/README.md)）。
 
 #### 1. 采集初始人类示教（可选）
 ```Shell

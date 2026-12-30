@@ -10,6 +10,8 @@ from src.meta_config import MetaConfig
 from dataclasses import dataclass
 from src.config.config_utils import *
 
+_PARENT_DIR = MetaConfig().parent_project_dir
+
 
 
 @dataclass
@@ -66,8 +68,8 @@ class TrainConfig:
 
             vehicle=VehicleConfig(),
             scene_name_list = (
-                "/path/to/ParkingWorld/scene/xingzhenglou",
-                "/path/to/ParkingWorld/scene/huanjingxi_u",
+                os.path.join(_PARENT_DIR, "scene", "xingzhenglou"),
+                os.path.join(_PARENT_DIR, "scene", "huanjingxi_u"),
             ),
             # image_render_type="3d",
         ),
@@ -75,7 +77,7 @@ class TrainConfig:
     )
 
     agent: AgentConfig = AgentConfig(
-        replay_memory_path = "/path/to/data/replay_memory",
+        replay_memory_path = os.path.join(_PARENT_DIR, "replay_memory"),
         policy_type = "sac",
         use_dropout=False,
         # 三阶段最优模型(有相机扰动)

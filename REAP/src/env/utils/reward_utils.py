@@ -15,8 +15,9 @@ repo_str = str(REPO_ROOT)
 if repo_str not in sys.path:
     sys.path.insert(0, repo_str)
 
-assert (REPO_ROOT / "src" / "simulator" / "sim_toolkit_main.py").exists(), \
-    f"sim_toolkit_main.py not found under {REPO_ROOT}/src/simulator/"
+_SIM_DIR = REPO_ROOT / "src" / "simulator"
+assert (_SIM_DIR / "sim_toolkit_main.py").exists() or any(_SIM_DIR.glob("sim_toolkit_main*.so")), \
+    f"sim_toolkit_main (.py or .so) not found under {_SIM_DIR}"
 
 from src.config.config_utils import RewardConfig
 from src.reap_utils.vehicle_utils import *

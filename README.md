@@ -35,12 +35,11 @@ ParkingWorld/
 
 ## 3DGS Simulator, Scenes & Pretrained Weights
 
-- **Simulator Interface**: Internal simulator implementation code is encapsulated; `REAP/src/simulator/` exposes the public interface (`SimToolkit`, `SimToolkitConfig`, `BEVGenerator`, `SimToolkitInterface`) and camera calibration files (`render_gs/camera_para_*.json`). See [REAP/src/simulator/README.md](REAP/src/simulator/README.md) for integration details.
+- **Precompiled 3DGS Simulator (`REAP/src/simulator/`)**: Core simulator modules are distributed as precompiled **Linux `x86_64` / Python 3.8** `.so` binaries together with the public interface stub (`sim_toolkit_main.pyi`) and camera calibration files (`render_gs/camera_para_*.json`). See [REAP/src/simulator/README.md](REAP/src/simulator/README.md) for runtime requirements.
 - **Pretrained Checkpoint** ([Download from Release v1.0.0](https://github.com/Yu-Zhengcheng-11/ParkingWorld/releases/tag/v1.0.0)):
-  - `SAC.pt` — Corrective-RL trained end-to-end parking policy. Place under `<PARKING_PARENT_DIR>/pretrained_model/e2e/SAC.pt`.
-- **3DGS Scenes** ([Download from Release v1.0.0](https://github.com/Yu-Zhengcheng-11/ParkingWorld/releases/tag/v1.0.0), containing `ret_3dgs_original/` only):
-  - `xingzhenglou_3dgs.zip` -> extract to `<PARKING_PARENT_DIR>/scene/xingzhenglou/`
-  - `huanjingxi_u_3dgs.zip` -> extract to `<PARKING_PARENT_DIR>/scene/huanjingxi_u/`
+  - `SAC.pt` — Corrective-RL trained end-to-end parking policy. Place under `<REPO_ROOT>/pretrained_model/e2e/SAC.pt`.
+- **3DGS Scenes & Simulator Maps** ([Download from Release v1.0.0](https://github.com/Yu-Zhengcheng-11/ParkingWorld/releases/tag/v1.0.0)):
+  - `xingzhenglou_3dgs.zip` + `huanjingxi_u_3dgs.zip` + `sim_toolkit_maps.zip` -> extract all three into `<REPO_ROOT>/scene/`.
 
 <p align="center">
   <img src="assets/3dgs_simulator.png" alt="Interactive 3DGS Autonomous Parking Simulator" width="100%">
@@ -50,9 +49,23 @@ ParkingWorld/
 
 ## Quick Start
 
-1. **Configure Paths**: Copy `REAP/src/meta_config_template.py` to `REAP/src/meta_config.py` and configure local paths (or set `PARKING_PARENT_DIR`, `PARKING_REPLAY_MEMORY_PATH`, `GAUSSIAN_PROJECT_DIR`).
-2. **RL / HITL Environment Setup**: Follow [REAP/readme.md](REAP/readme.md) to create the conda environment and build `REAP/ext`.
-3. **ROS Control Workspace**:
+1. **Install Conda Env & Extensions**:
+   - Create a **Python 3.8** Conda environment from [REAP/environment_py38.yml](REAP/environment_py38.yml), install [gaussian-splatting](https://github.com/graphdeco-inria/gaussian-splatting) CUDA submodules (`diff-gaussian-rasterization`, `simple-knn`, `fused-ssim`), and build `REAP/ext` (`cd REAP/ext && pip install -e .`).
+   - Install **ROS Noetic** (`python3-rospy`) and start `roscore` in a separate terminal.
+2. **Download Release Assets** ([v1.0.0](https://github.com/Yu-Zhengcheng-11/ParkingWorld/releases/tag/v1.0.0)):
+   ```bash
+   mkdir -p scene pretrained_model/e2e
+   mv SAC.pt pretrained_model/e2e/
+   unzip xingzhenglou_3dgs.zip -d scene/
+   unzip huanjingxi_u_3dgs.zip -d scene/
+   unzip sim_toolkit_maps.zip -d scene/
+   ```
+3. **Set 3DGS Path**:
+   ```bash
+   export GAUSSIAN_PROJECT_DIR=/path/to/gaussian-splatting
+   ```
+   (`REAP/src/meta_config.py` automatically resolves `scene/`, `pretrained_model/`, and `replay_memory/` relative to the repository root.)
+4. **ROS Control Workspace** (for real-vehicle deployment):
    ```bash
    cd catkin_parking_control_ws
    catkin_make
@@ -63,7 +76,7 @@ ParkingWorld/
 
 The full HITL / Corrective-RL training loop and interactive web dashboard are implemented under `REAP/src/train/` (`train_hitl.py`, `collect_hitl_demo.py`, `hitl_scheduler.py`, `hitl_slot_picker.py`, `hitl_visualizer.py`, and `hitl_dashboard/`).
 
-> **Note:** Running live simulation requires connecting a concrete backend implementing `REAP/src/simulator/sim_toolkit_main.py` (`SimToolkit`).
+> **Note:** Ensure `roscore` is running and `GAUSSIAN_PROJECT_DIR` points to your local `gaussian-splatting` clone (Linux `x86_64` + Python `3.8`).
 
 ### 1. (Optional) Collect Initial Human Demonstrations
 
@@ -114,9 +127,7 @@ After launching `train_hitl`, open **`http://127.0.0.1:8765`** in your browser:
 
 ```bash
 cd REAP
-python src/train/evaluate_model.py \
-  --checkpoint /path/to/ParkingWorld/pretrained_model/e2e/SAC.pt \
-  --num_episodes 200
+python src/train/evaluate_model.py --num_episodes 200
 ```
 
 <p align="center">
