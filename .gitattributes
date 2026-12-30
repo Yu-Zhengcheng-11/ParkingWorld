@@ -1,0 +1,5 @@
+# Exclude project webpage & dashboard static frontend from GitHub Linguist stats
+index.html linguist-documentation
+styles.css linguist-documentation
+script.js linguist-documentation
+REAP/src/train/hitl_dashboard/static/** linguist-documentation
