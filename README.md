@@ -1,9 +1,18 @@
 # ParkingWorld: End-to-End Autonomous Parking Reinforcement Learning from Corrective Experience in 3DGS Simulation
 
-[![Project Page](https://img.shields.io/badge/Project-Page-blue)](https://yu-zhengcheng-11.github.io/ParkingWorld/)
-[![Release](https://img.shields.io/badge/Release-v1.0.0-green)](https://github.com/Yu-Zhengcheng-11/ParkingWorld/releases/tag/v1.0.0)
+<p align="center">
+  <a href="https://yu-zhengcheng-11.github.io/ParkingWorld/"><img src="https://img.shields.io/badge/Project-Page-blue" alt="Project Page"></a>
+  <a href="assets/paper.pdf"><img src="https://img.shields.io/badge/Paper-PDF-red" alt="Paper PDF"></a>
+  <a href="https://github.com/Yu-Zhengcheng-11/ParkingWorld/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/Release-v1.0.0-green" alt="Release v1.0.0"></a>
+</p>
 
 This repository contains the official public release for **ParkingWorld** (IEEE RA-L 2026).
+
+<p align="center">
+  <img src="assets/system_overview.png" alt="ParkingWorld System Overview" width="100%">
+  <br>
+  <em>Overview of ParkingWorld: photorealistic 3DGS simulation, human-in-the-loop corrective experience, and end-to-end RL deployment.</em>
+</p>
 
 ## Repository Structure
 
@@ -16,6 +25,14 @@ ParkingWorld/
 └── catkin_parking_control_ws/                   # ROS (Noetic) control & real-vehicle deployment workspace
 ```
 
+## Framework Architecture
+
+<p align="center">
+  <img src="assets/system_detail.png" alt="ParkingWorld End-to-End RL Architecture" width="100%">
+  <br>
+  <em>End-to-end autonomous parking architecture with BEV perception, target representation, and corrective RL refinement.</em>
+</p>
+
 ## 3DGS Simulator, Scenes & Pretrained Weights
 
 - **Simulator Interface**: Internal simulator implementation code is encapsulated; `REAP/src/simulator/` exposes the public interface (`SimToolkit`, `SimToolkitConfig`, `BEVGenerator`, `SimToolkitInterface`) and camera calibration files (`render_gs/camera_para_*.json`). See [REAP/src/simulator/README.md](REAP/src/simulator/README.md) for integration details.
@@ -24,6 +41,12 @@ ParkingWorld/
 - **3DGS Scenes** ([Download from Release v1.0.0](https://github.com/Yu-Zhengcheng-11/ParkingWorld/releases/tag/v1.0.0), containing `ret_3dgs_original/` only):
   - `xingzhenglou_3dgs.zip` -> extract to `<PARKING_PARENT_DIR>/scene/xingzhenglou/`
   - `huanjingxi_u_3dgs.zip` -> extract to `<PARKING_PARENT_DIR>/scene/huanjingxi_u/`
+
+<p align="center">
+  <img src="assets/3dgs_simulator.png" alt="Interactive 3DGS Autonomous Parking Simulator" width="100%">
+  <br>
+  <em>Interactive 3DGS parking simulator with surround-view rendering, vehicle dynamics, collision checking, rollback recording, and HITL training.</em>
+</p>
 
 ## Quick Start
 
@@ -87,7 +110,7 @@ After launching `train_hitl`, open **`http://127.0.0.1:8765`** in your browser:
 4. **Live Telemetry**:
    - The dashboard streams real-time BEV frames (`/ws/bev`), buffer sizes (RL / Human / Correction buffers), episode reward & success rate curves, intervention ratio, and per-slot status (`/ws/status`).
 
-### 4. Policy Evaluation
+### 4. Policy Evaluation & Results
 
 ```bash
 cd REAP
@@ -95,6 +118,20 @@ python src/train/evaluate_model.py \
   --checkpoint /path/to/ParkingWorld/pretrained_model/e2e/SAC.pt \
   --num_episodes 200
 ```
+
+<p align="center">
+  <img src="assets/parking_trajectory_visualization.png" alt="Parking Trajectory Visualization" width="100%">
+  <br>
+  <em>Parking trajectory visualizations across reconstructed 3DGS parking scenes.</em>
+</p>
+
+## Real-Vehicle Deployment (`catkin_parking_control_ws`)
+
+<p align="center">
+  <img src="assets/real_car_control.png" alt="Real-Vehicle Deployment Framework" width="100%">
+  <br>
+  <em>Real-vehicle deployment pipeline connecting the end-to-end parking policy with the ROS low-level control workspace.</em>
+</p>
 
 ## Citation
 
