@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+
+# Logs, checkpoints, replay buffers, scenes, release binaries
+release_assets/
+log/
+logs/
+replay_memory/
+pretrained_model/
+scene/
+*.pt
+*.pth
+*.ckpt
+*.ply
+*.bag
+*.mp4
+*.pkl
+*.npz
+
+# ROS catkin build artifacts
+catkin_parking_control_ws/build/
+catkin_parking_control_ws/devel/
+catkin_parking_control_ws/install/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+*.swp
+*~

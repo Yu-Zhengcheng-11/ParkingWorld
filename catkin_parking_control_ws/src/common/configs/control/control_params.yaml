@@ -1,0 +1,157 @@
+# 前轮转角最大的旋转角度，单位是度
+max_wheel_degree: 30.0
+# 方向盘相邻两次输出角度的最大值
+max_delta_steering_degree: 10.0
+# 一般道路方向盘最大的旋转角度，单位是度
+max_steering_degree: 430.0
+# utrun方向盘最大的旋转角度，单位是度
+uturn_max_steering_degree: 445.0
+# 前轮转角(度)到方向盘转角(度)的传动比
+k_wheel2steering: 15.58
+# 转向滑动滤波系数
+filter_param_: 0.7
+# 前后轴中心距离
+wheelbase_: 2.65
+# 方向盘零位（方向盘左正右负）
+wheel_zero_: 0.0
+
+#wheel_max_: 430.0 #380.0
+#uturn_wheel_max_: 445.0 #430.0
+
+speed_controller:
+  speed_kp: 1000.0 #200.0
+  speed_ki: 1.0
+  speed_kd: 0.0
+  speed_kv: 25.0
+  speed_ka: 400.0
+  speed_max: 30.0
+  speed_min: 5.0
+
+  speed_kpitch: 3000.0
+
+
+pure_pursuit:
+  Min_ref_speed_: 12.5
+  K_ref_0_20_: 0.8
+  K_ref_20_40_: 0.5
+  K_ref_40_60_: 0.2
+  Kp_error_: 0.2
+  Ki_error_: 0.05
+  Kp_wheel_: 893.0 #893.0 = 15.58 * 57.3
+  Straight_preview_dis: 10.0
+  TurnRight_preview_dis: 3.0
+  TurnLeft_preview_dis: 5.0
+  Uturn_preview_dis: 3.5
+  Parking_preview_dis: 3.0
+  Launch_preview_dis: 7.0
+  Default_preview_dis: 8.0
+  RRT_preview_dis: 5.0
+
+lqr_controller:
+  weight_of_x: 1.0
+  weight_of_y: 1.0
+  weight_of_yaw: 1.0
+  weight_of_speed: 0.0
+  weight_of_steer: 0.0
+
+lqr_kinematic:
+  weight_of_x: 1.0
+  weight_of_y: 1.0
+  weight_of_yaw: 1.0
+  weight_of_speed: 0.3
+  weight_of_steer: 0.9
+  look_forward_dis: 0.2
+  eps: 0.01
+  max_iter: 150
+
+mpc_controller:
+  weight_of_x: 1.0
+  weight_of_y: 1.0
+  weight_of_yaw: 2.0
+  weight_of_steer: 5.0
+  weight_of_speed: 0.3
+
+  upper_state_x: 5.0
+  upper_state_y: 5.0
+  upper_state_yaw: 0.2
+  upper_control_steer: 0.6
+  upper_control_speed: 0.5
+
+  lower_state_x: -5.0
+  lower_state_y: -5.0
+  lower_state_yaw: -0.2
+  lower_control_steer: -0.6
+  lower_control_speed: -0.5
+
+mpc_kinematic:
+  weight_of_x: 1.0
+  weight_of_y: 1.0
+  weight_of_yaw: 2.0
+  weight_of_steer: 100.0
+  weight_of_speed: 0.3
+
+  upper_state_x: 1.5
+  upper_state_y: 1.5
+  upper_state_yaw: 0.2
+  upper_control_steer: 0.02
+  upper_control_speed: 0.5
+
+  lower_state_x: -1.5
+  lower_state_y: -1.5
+  lower_state_yaw: -0.2
+  lower_control_steer: -0.02
+  lower_control_speed: -0.5
+  look_forward_dis: 1.0
+  eps: 0.01
+  max_iter: 150
+
+LQR:
+  cf: 155494.663
+  cr: 155494.663
+  eps: 0.02
+  mass_fl: 520
+  mass_fr: 520
+  mass_rl: 520
+  mass_rr: 520
+  max_iteration: 800
+  ts: 0.02
+  weight_of_lat_error: 1.0
+  weight_of_lat_error_rate: 0.0
+  weight_of_heading_error: 3.0
+  weight_of_heading_error_rate: 0.0
+  reverse_weight_of_lat_error: 1.0
+  reverse_weight_of_lat_error_rate: 0.0
+  reverse_weight_of_heading_error: 3.0
+  reverse_weight_of_heading_error_rate: 0.0
+  weight_of_delta: 20.0
+  look_forward_dis: 4.0
+  reverse_look_forward_dis: 4.0
+
+MPC:
+  cf: 155494.663
+  ct: 155494.663
+  eps: 0.01
+  mass_fl: 520
+  mass_fr: 520
+  mass_rl: 520
+  mass_rr: 520
+  max_iteration: 300
+  ts: 0.05
+
+  weight_of_lat_error: 0.05
+  weight_of_lat_error_rate: 0.0
+  weight_of_heading_error: 1.0
+  weight_of_heading_error_rate: 0.0
+  weight_of_delta: 0.5
+
+  upper_lat_error: 1.0
+  upper_lat_error_rate: 1.0
+  upper_heading_error: 1.0
+  upper_heading_error_rate: 1.0
+  upper_delta: 1.0
+
+  lower_lat_error: 1.0
+  lower_lat_error_rate: 1.0
+  lower_heading_error: 1.0
+  lower_heading_error_rate: 1.0
+  lower_delta: 1.0

@@ -1,0 +1,9 @@
+int32 lane_id
+int32 allowed_maneuvers
+int32 lane_sharing
+int32 lane_attributes_type
+int32 lane_attributes
+int32 in_detail_points_number
+LaneExtendsPoints[] lane_extends_points_value
+int32 in_detail_movements_number
+LaneExtendsMovements[] lane_extends_movements_value

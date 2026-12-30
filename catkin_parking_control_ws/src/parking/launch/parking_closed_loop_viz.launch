@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- RViz：绿色=参考轨迹 /e2e_traj_pred_topic，箭头=/localization 仿真车位姿；黄字=速度 -->
+  <arg name="rviz_config" default="$(find parking)/rviz/parking_closed_loop.rviz"/>
+  <node pkg="parking" type="parking_rviz_speed_marker.py" name="parking_rviz_speed_marker" output="screen">
+    <param name="odom_topic" value="/localization"/>
+  </node>
+  <node pkg="rviz" type="rviz" name="rviz_parking_closed_loop" args="-d $(arg rviz_config)" output="screen"/>
+</launch>

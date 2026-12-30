@@ -1,0 +1,30 @@
+# custom
+log
+log_rl
+parking
+*.csv
+
+# python
+__pycache__
+*.pyc
+.idea
+
+# vscode
+.vscode
+*.code-workspace
+.VSCodeCounter
+replay_memory
+src/meta_config.py
+evaluation_ret
+surround2bev_data
+src/pretrain/ckpt
+src/pretrain/log
+ckpt
+test
+src/simulator
+ext/bev_pool
+ext/bev_pool_ext.egg-info
+ext/dist
+ext/build
+.git（复件）/
+.codex

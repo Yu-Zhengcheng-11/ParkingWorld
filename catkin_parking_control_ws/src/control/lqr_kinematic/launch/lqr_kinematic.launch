@@ -1,0 +1,6 @@
+<!-- lqr_kinematic -->
+<launch>
+  <node pkg="lqr_kinematic" type="lqr_kinematic_node" name="lqr_kinematic" output="screen">
+    <rosparam file="$(find configs)/control/control_params.yaml" command="load" />
+  </node>
+</launch>

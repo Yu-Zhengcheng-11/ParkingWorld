@@ -1,0 +1,19 @@
+int32 warning_type
+int32 target_type
+float64 target_angle
+float64 target_distance
+int32 target_vehicle_type
+# string target_vehicle_brand
+int32 local_id
+float64 time_to_collision
+float64 longitude
+float64 latitude
+float64 altitude
+int32 NS
+int32 EW
+float32 speed
+float32 heading
+float32 acceleration
+float32 acceleration_angle
+int32 minute
+int32 millisecond

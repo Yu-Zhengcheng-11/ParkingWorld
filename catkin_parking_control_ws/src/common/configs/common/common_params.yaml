@@ -1,0 +1,22 @@
+region: ShangHai # ShangHai ChangShu
+route: SJTU # IVFC2021  SJTU  FX
+hdmap_path: src/hdmap/data/SJTU/1121-v2.xml #231023
+hdmap_ROI_path: src/hdmap/data/SJTU/1121-v2.xml
+vehicle:
+  number: 18
+  model: EROCK # E50 E100 E300 E300Plus
+  size:
+    width: 1.86
+    length: 4.515
+    height: 1.69
+    wheel_base: 2.65
+    rear_to_back: 0.96
+    trailer_length: 4.8
+  wheel_max: 450.0
+  wheel_zero: 0
+  turning_radius: 4.3 #之前是6.0
+hardware:
+  lidar: Mid70 # Mid70 Mid100
+  imu: Asensing # Asensing Xsense
+  gps: Asensing # Asensing Unistrong
+  can: LCminiPCIe-432

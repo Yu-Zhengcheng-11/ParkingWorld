@@ -1,0 +1,18 @@
+# Local grid map range params
+local_grid_map:
+  min_x: -20.0
+  max_x: 100.0
+  min_y: -25.0
+  max_y: 25.0
+  pixel_scale: 5
+  top_left_x: 1417.61
+  top_left_y: 1587.55
+  boundary_scale: 20
+
+# Global occupancy index params
+global_occupancy_index:
+  top_left_x: -347.047
+  top_left_y: 1703.27
+  bottom_right_x: 707.253
+  bottom_right_y: 817.766
+  pixel_scale: 5

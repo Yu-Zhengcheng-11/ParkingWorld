@@ -1,0 +1,141 @@
+behavior:
+#行为参数
+  least_dist_to_front_obstacle: 1.5
+  t_front_dynamic_tolerance: 30.0
+  t_front_static_tolerance: 1.0
+  dist_dynamic_occupied_tolerance: 30.0
+  dist_static_occupied_tolerance: 40.0
+  dist_idling_: 30.0
+  v_front_occupied_tolerance: 10.0
+  t_in_side_lane: 2.0
+  t_waiting: 60.0
+  dist_near_passager: 2.0
+  trigger_dist_intersection: 20.0
+  trigger_dist_goal: 200.0
+  trigger_dist_stop: 5.0
+  trigger_dist_search_path_pullover: 3.0
+  trigger_dist_u_turn: 40.0
+  trigger_dist_road_check: 40.0
+  trigger_dist_get_passenger: 50.0
+  trigger_dist_tunnel: 20.0
+  trigger_dist_country_road: 5.0
+  trigger_dist_ramp: 20.0
+  dist_picking_: 40.0
+  trigger_lanefollow_to_dsrrt: 8.0
+  trigger_dsrrt_to_uturn: 15.0
+  trigger_dsrrt_generate_time: 3.0
+  trigger_finish_dsrrt_distance: 3.0
+  trigger_finish_dsrrt_to_lanefollow: 10.0
+  trigger_distance_to_parking: 4.0
+  trigger_distance_dsrrt_to_countryroad: 1.0
+  emergency_distance_to_stop: 4.0
+
+#Behavior Decider
+  least_lon_dist_to_same_direction_dynamic_car: 6.0
+  least_lat_dist_to_same_direction_dynamic_car: 0.2
+  least_lon_dist_to_parallel_direction_dynamic_car: 8.0
+  least_lon_dist_to_opposite_direction_dynamic_car: 25.0
+  least_lat_dist_to_opposite_direction_dynamic_car: 0.3
+  least_lon_dist_to_static_car: 7.5
+  least_lat_dist_to_static_car: 0.2 #0.2
+  least_lon_dist_to_static_pedestrian: 4.0 #4.0   ######
+  least_lat_dist_to_static_pedestrian: 0.2
+  least_lon_dist_to_dynamic_pedestrian: 3.5
+  least_lat_dist_to_dynamic_pedestrian: 0.3
+  least_lon_dist_to_cone: 12.0
+  least_lat_dist_to_cone: 0.1
+  safe_lon_dist_to_same_direction_dynamic_car: 6.0 ####
+  safe_lat_dist_to_same_direction_dynamic_car: 0.2
+  safe_lon_dist_to_parallel_direction_dynamic_car:  8.0
+  safe_lon_dist_to_opposite_direction_dynamic_car: 25.0
+  safe_lat_dist_to_opposite_direction_dynamic_car: 0.4
+  safe_lon_dist_to_static_car: 15.0
+  safe_lat_dist_to_static_car: 0.2 #0.2
+  safe_lon_dist_to_static_pedestrian: 4.0
+  safe_lat_dist_to_static_pedestrian: 0.2
+  safe_lon_dist_to_dynamic_pedestrian: 6.0
+  safe_lat_dist_to_dynamic_pedestrian: 0.5
+  safe_lon_dist_to_cone: 15.0
+  safe_lat_dist_to_cone: 0.2
+
+#路口场景
+  least_lon_dist_to_static_pedestrian_in_intersection: 2.0 #4.0 ####
+  least_lat_dist_to_static_pedestrian_in_intersection: 0.5 #5.0
+  least_lon_dist_to_dynamic_pedestrian_in_intersection: 5.0 #5.0
+  least_lat_dist_to_dynamic_pedestrian_in_intersection: 5.0 #5.0
+  safe_lon_dist_to_static_pedestrian_in_intersection: 2.0 #6.0
+  safe_lat_dist_to_static_pedestrian_in_intersection: 0.5 #6.0
+  safe_lon_dist_to_dynamic_pedestrian_in_intersection: 6.0 #6.0
+  safe_lat_dist_to_dynamic_pedestrian_in_intersection: 6.0 #6.0
+
+  cone_expected_speed: 4.0
+  static_car_expected_speed: 4.0
+  static_bus_expected_speed: 2.5
+  static_pedestrian_expected_speed: 4.0
+  dynamic_pedestrian_expected_speed: 4.0
+  road_check_expected_speed: 2.5
+  opposite_directon_dynamic_car_lon_safe_v_coeff: 2.5
+  follow_dynamic_car_min_velocity: 2.5
+
+#Path Decider
+  behavior_cost_coeff: 0.1
+  safety_cost_coeff: 1.0
+  smoothness_cost_coeff: 1.0
+  routing_cost_coeff: 1.5
+  transition_cost_coeff: 1.0
+
+#Waiting Time
+  max_intersection_approach_waitting_time: 10.0
+  max_intersection_inside_waitting_time: 10.0
+  max_lane_follow_waitting_time: 15.0
+  max_lane_change_waitting_time:  30.0
+  max_road_check_waitting_time: 60.0
+
+#栅格图参数
+  safe_dist: 0.5
+  pixel_scale: 0.1
+  min_x: 20.0
+  max_x: 60.0
+  min_y: 20.0
+  max_y: 20.0
+
+#速度规划参数，Km/h在model.h中都会被转换成m/s
+speed:
+  maximum_speed: 25.0                #自动驾驶时规划的速度上限，会在规划时对速度作出限制，高于这个值无效，单位：Km/h
+  desire_speed_idling_: 6.0          #怠速行驶的正常速度,单位:Km/h
+  desire_speed_slow_down_: 8.0
+  desire_low_speed_: 9.0
+  desire_speed_change_lane_: 12.0    #换道时候的速度,单位:Km/h
+  desire_speed_lane_: 15.0           #在直道上行驶的正常速度,单位:Km/h
+  desire_speed_intersection_: 15.0   #路口时候的速度,单位:Km/h
+  desire_speed_intersection_straight_: 12.0
+  desire_speed_picking_: 6.0
+  desire_speed_uturn_: 5.0
+  desire_speed_country_road_straight_: 10.0
+  desire_speed_country_road_: 8.0
+  desire_speed_parking_: 4.0
+  desire_speed_highway_: 35.0
+  accelerate_up_: 0.8                #最大加速度，单位m/s2
+  accelerate_down_: 1.4              #最大减速度，单位m/s2
+
+#路径优化参数
+#apollo原始参数设置值：1，20，1000，50000
+path_optimal:
+  weight_of_l: 2.5
+  weight_of_dl: 20.0 #20.0
+  weight_of_ddl: 100.0 #100.0
+  weight_of_dddl: 500.0 #500.0
+  lane_change_weight_of_l: 17.5
+  lane_change_weight_of_dl: 20.0
+  lane_change_weight_of_ddl: 100.0
+  lane_change_weight_of_dddl: 500.0
+  weight_of_ref_l_peak_value: 0.1 #100.0
+  weight_of_end_l: 1000.0
+
+#借道决策参数
+lane_borrow:
+  intersection_dist: 20.0
+  junction_dist: 20.0
+  max_passing_speed: 20.0
+  min_time_threshold: 3.0
+  destination_dist: 20.0

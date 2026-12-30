@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>parking</name>
+  <version>0.0.0</version>
+  <description>parking</description>
+
+  <maintainer email="maintainer@example.com"></maintainer>
+
+  <license>TODO</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+
+  <depend>cyber_msgs</depend>
+
+  <exec_depend>rospy</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>tf</exec_depend>
+  <exec_depend>visualization_msgs</exec_depend>
+
+  <export>
+
+  </export>
+</package>

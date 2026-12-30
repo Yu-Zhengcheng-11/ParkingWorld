@@ -1,0 +1,5 @@
+<launch>
+	<node pkg="parking" type="parking_control" name="parking_control" output="screen">
+		<param name="expect_speed" value="0.8"/>
+	</node>
+</launch>

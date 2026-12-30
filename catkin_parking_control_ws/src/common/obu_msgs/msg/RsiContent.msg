@@ -1,0 +1,11 @@
+float64 longitude
+float64 latitude
+float64 altitude
+int32 minute_of_the_year
+int32 type
+int32 descriptionlength
+string description
+int32 priority
+float32 radius
+int32 points_number
+RsiPoint[] points

@@ -1,0 +1,11 @@
+int64 from_node_id
+int64 to_node_id
+float64 dis_to_end
+int32 lane_id
+float32 speed_limit_ceil
+float32 speed_limit_floor
+float64 lane_dis_to_end
+float32 lane_speed_limit_ceil
+float32 lane_speed_limit_floor
+int32 lane_attributes_type
+int32 lane_attributes

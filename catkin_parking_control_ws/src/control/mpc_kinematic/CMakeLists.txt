@@ -1,0 +1,40 @@
+cmake_minimum_required(VERSION 2.8.3)
+project(mpc_kinematic)
+
+add_compile_options(-std=c++17)
+
+find_package(catkin REQUIRED COMPONENTS
+  dynamic_reconfigure
+  cyber_msgs
+  geometry_msgs
+  roscpp
+  sensor_msgs
+  rospy
+  std_msgs
+  tf
+  visualization_msgs
+  message_generation
+)
+
+find_package(Eigen3 REQUIRED)
+find_package(glog REQUIRED NO_MODULE)
+find_package(osqp REQUIRED NO_MODULE)
+
+
+catkin_package(
+
+)
+
+include_directories(
+  ${CMAKE_SOURCE_DIR}
+  ${catkin_INCLUDE_DIRS}
+  ${EIGEN3_INCLUDE_DIR}
+  src
+)
+
+add_executable(${PROJECT_NAME}_node  mpc_kinematic.cpp 
+                                    ../../common/math/filters/digital_filter_coefficients.cc
+                                    ../../common/math/filters/digital_filter.cc)
+
+target_link_libraries(${PROJECT_NAME}_node ${catkin_LIBRARIES} mpc_osqp osqp glog)
+#add_dependencies(${PROJECT_NAME}_node  ${catkin_EXPORTED_TARGETS})

@@ -1,0 +1,2 @@
+int64 remote_node_local_id
+int32 phase_id

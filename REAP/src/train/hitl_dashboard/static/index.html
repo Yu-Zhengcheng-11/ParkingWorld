@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HITL Parking Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2/dist/chartjs-plugin-datalabels.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#121218;--card:#1c1c26;--card-border:rgba(255,255,255,.06);
+  --text:#d4d4dc;--text-dim:#6e6e82;--text-bright:#f0f0f5;
+  --green:#2dd47b;--blue:#4c8bf5;--red:#e5534b;--amber:#d9952a;
+  --radius:10px;
+}
+html,body{
+  height:100%;
+  font-family:-apple-system,BlinkMacSystemFont,'Inter','Helvetica Neue',Arial,sans-serif;
+  font-feature-settings:'tnum';
+  background:var(--bg);color:var(--text);
+  -webkit-font-smoothing:antialiased
+}
+
+.dashboard{display:grid;grid-template-columns:1.12fr 1fr;grid-template-rows:1fr 1fr 1fr;gap:12px 14px;padding:14px;height:100vh;min-height:0}
+.bev-panel{grid-column:1;grid-row:1/4;display:flex;flex-direction:column;min-height:0}
+.buf-panel{grid-column:2;grid-row:1;display:flex;flex-direction:column;min-height:0}
+.mid-split{
+  grid-column:2;grid-row:2;display:grid;grid-template-columns:1fr 1fr;gap:12px;
+  min-height:clamp(200px,32vh,560px);align-content:stretch
+}
+.mid-split>.card{min-width:0}
+.pie-panel,.slot-result-panel{display:flex;flex-direction:column;min-height:0}
+.slot-result-panel.card{overflow-x:hidden;overflow-y:auto}
+.bottom-split{
+  grid-column:2;grid-row:3;display:grid;grid-template-columns:1fr 1fr;gap:12px;min-height:0;align-content:stretch
+}
+.bottom-split>.card{min-width:0;display:flex;flex-direction:column;min-height:0}
+
+.card{
+  background:var(--card);border:1px solid var(--card-border);
+  border-radius:var(--radius);padding:14px 16px;
+  display:flex;flex-direction:column;overflow:hidden;flex:1;min-height:0
+}
+.card-title{font-size:11px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-dim);margin-bottom:10px}
+
+.bev-wrap{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#0a0a0e;border-radius:8px;overflow:hidden}
+#bevCanvas{max-width:100%;max-height:100%;display:block;image-rendering:pixelated}
+.progress-row{position:relative;width:100%;height:18px;margin-bottom:4px;flex-shrink:0}
+#progressBar{display:block;width:100%;height:100%;border-radius:4px}
+.progress-label{
+  position:absolute;top:0;right:6px;height:18px;line-height:18px;
+  font-size:11px;font-weight:600;color:rgba(255,255,255,.8);
+  font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.6)
+}
+.bev-footer{display:flex;gap:10px;align-items:center;margin-top:6px;font-size:12px;color:var(--text-dim)}
+.bev-footer .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.dot-live{background:var(--green);box-shadow:0 0 6px var(--green);animation:blink 2s infinite}
+.dot-off{background:#444}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+
+
+.bars-section{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.bar-row{display:flex;align-items:center;gap:8px;font-size:12px;height:20px}
+.bar-row .b-label{width:52px;text-align:right;flex-shrink:0;font-weight:500;color:var(--text-dim)}
+.bar-row .b-track{flex:1;height:8px;background:rgba(255,255,255,.06);border-radius:4px;position:relative;overflow:visible}
+.bar-row .b-center{display:none}
+.bar-row .b-fill{position:absolute;top:0;height:100%;border-radius:4px;transition:left .1s,width .1s}
+.bar-row .b-val{width:72px;font-variant-numeric:tabular-nums;text-align:left;color:var(--text);font-size:11px}
+.fill-speed-pos{background:linear-gradient(90deg,#2196f3,#42a5f5)}
+.fill-speed-neg{background:linear-gradient(270deg,#2196f3,#42a5f5)}
+.fill-steer-pos{background:linear-gradient(90deg,#fff9c4,#fff59d)}
+.fill-steer-neg{background:linear-gradient(270deg,#fff9c4,#fff59d)}
+.fill-lim{background:rgba(255,255,255,.45)}
+.fill-lim::after{
+  content:'';position:absolute;right:-5px;top:50%;transform:translateY(-50%);
+  width:10px;height:10px;border-radius:50%;
+  background:#fff;box-shadow:0 0 4px rgba(255,255,255,.6);
+}
+
+
+.bar-row .lim-input{
+  position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:2;margin:0
+}
+.bar-row.disabled .lim-input{pointer-events:none}
+.bar-row.disabled .b-label,.bar-row.disabled .b-val{opacity:.35}
+.bar-row.disabled .b-fill.fill-lim{opacity:.25}
+
+
+.corr-panel{
+  margin-top:8px;display:flex;align-items:center;gap:12px;
+  padding:8px 12px;border-radius:8px;
+  background:rgba(255,255,255,.03);border:1px solid var(--card-border);
+  transition:background .3s,border-color .3s
+}
+.corr-panel.active{
+  background:rgba(229,83,75,.10);border-color:rgba(229,83,75,.40);
+  animation:corr-glow 1.5s ease-in-out infinite alternate
+}
+@keyframes corr-glow{
+  from{box-shadow:0 0 4px rgba(229,83,75,.15)}
+  to  {box-shadow:0 0 14px rgba(229,83,75,.35)}
+}
+.corr-info{flex:1;font-size:12px;color:var(--text-dim);line-height:1.4}
+.corr-info .fail-tag{color:var(--red);font-weight:700}
+.corr-info.active-text{color:var(--text)}
+.corr-btn{
+  padding:7px 18px;border:none;border-radius:6px;font-size:12px;font-weight:600;
+  cursor:pointer;transition:transform .08s,opacity .2s;color:#fff
+}
+.corr-btn:active{transform:scale(.96)}
+.corr-btn:disabled{opacity:.25;cursor:not-allowed;pointer-events:none}
+.corr-btn.record{background:var(--green)}
+.corr-btn.discard{background:#555}
+
+
+.chart-wrap{flex:1;min-height:0;position:relative}
+.chart-wrap canvas{position:absolute;inset:0}
+
+
+.buf-panel .chart-wrap,.pie-panel .chart-wrap{position:relative;overflow:visible}
+.buf-floater{
+  position:absolute;
+  font-size:16px;font-weight:700;
+  pointer-events:none;opacity:0;
+  animation:floatUp 2.8s ease-out forwards;
+  text-shadow:0 1px 3px rgba(0,0,0,.5);
+  white-space:nowrap;
+}
+@keyframes floatUp{
+  0%  {opacity:1;transform:translateX(-50%) translateY(0)}
+  60% {opacity:.85}
+  100%{opacity:0;transform:translateX(-50%) translateY(-38px)}
+}
+
+.toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--red);color:#fff;padding:6px 18px;border-radius:6px;font-size:12px;font-weight:600;z-index:200;display:none}
+.toast.show{display:block}
+
+.pp-toast{
+  position:fixed;top:50px;left:50%;transform:translateX(-50%);
+  background:rgba(255,165,0,.92);color:#fff;padding:8px 22px;border-radius:8px;
+  font-size:13px;font-weight:600;z-index:210;
+  opacity:0;pointer-events:none;
+  transition:opacity .25s ease-in;
+}
+.pp-toast.visible{opacity:1;transition:opacity .1s ease-out}
+
+.slot-picker-layer{
+  display:none;position:absolute;inset:0;z-index:30;flex-direction:column;
+  background:rgba(10,10,14,.94);border-radius:8px;overflow:auto
+}
+.slot-picker-layer.show{display:flex}
+.slot-picker-enter-hint{
+  position:absolute;top:10px;left:10px;z-index:35;max-width:calc(100% - 20px);
+  font:800 14px/1.35 ui-sans-serif,system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;
+  color:#f0f0f5;text-shadow:0 1px 4px rgba(0,0,0,.95);pointer-events:none
+}
+.slot-picker-scroll{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;padding:32px 8px 10px;gap:8px}
+.slot-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.slot-tab{
+  padding:6px 12px;border-radius:6px;border:1px solid var(--card-border);
+  background:rgba(255,255,255,.04);color:var(--text);font-size:12px;cursor:pointer
+}
+.slot-tab.active{border-color:rgba(45,212,123,.5);background:rgba(45,212,123,.12);color:var(--green)}
+.sp-img-wrap{position:relative;display:inline-block;max-width:100%;max-height:min(58vh,560px);text-align:center;vertical-align:top}
+#slotImgWrap{position:relative;display:inline-block;max-width:100%;vertical-align:top}
+#slotPickerImg{display:block;max-width:100%;max-height:min(58vh,560px);margin:0 auto;image-rendering:pixelated;border-radius:6px}
+#slotPickerOv{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:auto;cursor:crosshair;border-radius:6px}
+.slot-picker-legend{display:flex;gap:12px;margin-top:4px;font-size:10px;color:var(--text-dim);flex-wrap:wrap;justify-content:center}
+.slot-picker-legend span{display:inline-flex;align-items:center;gap:6px}
+.slot-leg-sq{width:12px;height:12px;border-radius:3px;flex-shrink:0}
+.slot-leg-sample[data-prior=train]{background:rgba(0,224,102,.52);box-shadow:0 0 0 1px #33c3ff}
+.slot-leg-sample[data-prior=bad]{background:rgba(255,40,56,.52);box-shadow:0 0 0 1px #33c3ff}
+.slot-leg-sample[data-prior=target]{background:rgba(255,230,0,.52);box-shadow:0 0 0 1px #33c3ff}
+.slot-result-panel .slot-map-chart-wrap.chart-wrap{
+  flex:1 1 0;min-height:clamp(140px,26vh,480px);position:relative;overflow:hidden
+}
+.slot-result-panel .card-title{margin-bottom:6px}
+.slot-result-panel .slot-result-tabs{margin-bottom:4px;flex-shrink:0}
+.slot-map-bev-wrap{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:#0a0a0e;border-radius:8px;overflow:hidden
+}
+.slot-map-inner{
+  position:relative;width:100%;height:100%;max-width:100%;min-height:0;
+  display:flex;flex-direction:column;align-items:stretch;justify-content:stretch;
+  box-sizing:border-box;padding:2px
+}
+.slot-map-stack{
+  position:relative;width:100%;min-height:0;flex:1;display:flex;align-items:stretch;justify-content:stretch
+}
+.slot-map-imgbox{
+  position:relative;width:100%;min-height:0;flex:1
+}
+#slotResultImg{
+  position:absolute;left:0;top:0;display:block;width:100%;height:100%;
+  object-fit:contain;image-rendering:pixelated
+}
+#slotResultCanvas{
+  position:absolute;pointer-events:none;left:0;top:0;width:0;height:0
+}
+.slot-result-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px;justify-content:center;width:100%}
+.slot-result-tab{
+  padding:4px 10px;border-radius:6px;border:1px solid var(--card-border);
+  background:rgba(255,255,255,.04);color:var(--text-dim);font-size:11px;cursor:default
+}
+.slot-result-tab.active{border-color:rgba(251,191,36,.55);color:var(--amber)}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast">Disconnected — reconnecting…</div>
+<div class="pp-toast" id="ppToast">PP locked — correction in progress</div>
+
+<div class="dashboard">
+
+  
+  <div class="bev-panel card">
+    <div class="card-title">BEV Live</div>
+    <div class="progress-row">
+      <canvas id="progressBar"></canvas>
+      <span class="progress-label" id="progLabel">0/120</span>
+    </div>
+    <div class="bev-wrap">
+      <canvas id="bevCanvas"></canvas>
+      <div id="slotPickerLayer" class="slot-picker-layer" aria-hidden="true">
+        <div class="slot-picker-enter-hint">PRESS ENTER TO CONFIRM SELECTION</div>
+        <div class="slot-picker-scroll">
+          <div id="slotSceneTabs" class="slot-tabs"></div>
+          <div class="sp-img-wrap" id="slotImgWrap">
+            <img id="slotPickerImg" alt="BEV" />
+            <canvas id="slotPickerOv"></canvas>
+          </div>
+          <div class="slot-picker-legend">
+            <span><i class="slot-leg-sq slot-leg-sample" data-prior="train"></i>Trainable</span>
+            <span><i class="slot-leg-sq slot-leg-sample" data-prior="bad"></i>Too small / Excluded</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    
+    <div class="bars-section">
+      <div class="bar-row">
+        <span class="b-label">Speed</span>
+        <div class="b-track"><div class="b-center"></div><div class="b-fill" id="spdBar"></div></div>
+        <span class="b-val" id="spdText">0.000</span>
+      </div>
+      <div class="bar-row">
+        <span class="b-label">Steer</span>
+        <div class="b-track"><div class="b-center"></div><div class="b-fill" id="strBar"></div></div>
+        <span class="b-val" id="strText">0.0°</span>
+      </div>
+      <div class="bar-row disabled" id="spdLimRow">
+        <span class="b-label">Spd Lim</span>
+        <div class="b-track">
+          <div class="b-fill fill-lim" id="spdLimFill" style="left:0;width:100%"></div>
+          <input type="range" class="lim-input" id="spdSlider" min="0" max="100" value="100">
+        </div>
+        <span class="b-val" id="spdVal">—</span>
+      </div>
+      <div class="bar-row disabled" id="strLimRow">
+        <span class="b-label">Str Lim</span>
+        <div class="b-track">
+          <div class="b-fill fill-lim" id="strLimFill" style="left:0;width:100%"></div>
+          <input type="range" class="lim-input" id="strSlider" min="0" max="100" value="100">
+        </div>
+        <span class="b-val" id="strVal">—</span>
+      </div>
+    </div>
+
+    
+    <div class="corr-panel" id="corrPanel">
+      <div class="corr-info" id="corrInfo">Correction — Idle</div>
+      <button class="corr-btn record"  id="btnRecord"  disabled onclick="sendCorrection('r')">Record & Correct</button>
+      <button class="corr-btn discard" id="btnDiscard" disabled onclick="sendCorrection('d')">Discard</button>
+    </div>
+
+    <div class="bev-footer">
+      <span class="dot dot-off" id="liveDot"></span>
+      <span id="liveLabel">Waiting for connection</span>
+    </div>
+  </div>
+
+  
+  <div class="buf-panel card">
+    <div class="card-title">Buffer Statistics</div>
+    <div class="chart-wrap"><canvas id="bufChart"></canvas></div>
+  </div>
+
+  <div class="mid-split">
+    <div class="pie-panel card">
+      <div class="card-title">Episode Outcomes</div>
+      <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+    </div>
+    <div class="slot-result-panel card">
+      <div class="card-title">Parking Slot Selection</div>
+      <div id="slotResultTabs" class="slot-result-tabs"></div>
+      <div class="chart-wrap slot-map-chart-wrap">
+        <div class="slot-map-bev-wrap">
+          <div class="slot-map-inner" id="slotMapInner">
+            <div class="slot-map-stack" id="slotMapStack">
+              <div class="slot-map-imgbox" id="slotMapImgBox">
+                <img id="slotResultImg" alt="" style="display:none" />
+                <canvas id="slotResultCanvas"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slot-picker-legend slot-map-legend" style="margin-top:6px;justify-content:center;flex-wrap:wrap;gap:8px;flex-shrink:0;font-size:10px">
+        <span><i class="slot-leg-sq slot-leg-sample" data-prior="train"></i>Trainable</span>
+        <span><i class="slot-leg-sq slot-leg-sample" data-prior="bad"></i>Unavailable</span>
+        <span><i class="slot-leg-sq slot-leg-sample" data-prior="target"></i>Current target</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-split">
+    <div class="int-panel card">
+      <div class="card-title">Human Intervention Rate</div>
+      <div class="chart-wrap"><canvas id="interventionChart"></canvas></div>
+    </div>
+    <div class="reward-panel card">
+      <div class="card-title">Training Curves</div>
+      <div class="chart-wrap"><canvas id="rewardChart"></canvas></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const WS = `ws://${location.host}`;
+let bevWs, statusWs, corrWs;
+
+
+let physMaxSpeed=1.2, physMaxSteer=0.43;
+let capSpeedRatio=1, capSteerRatio=1;
+let curSpeed=0, curSteer=0, isHumanMode=false;
+let corrActive=false;
+
+
+const progCanvas=document.getElementById('progressBar'), progCtx=progCanvas.getContext('2d');
+const progLabel=document.getElementById('progLabel');
+const spdSlider=document.getElementById('spdSlider'), strSlider=document.getElementById('strSlider');
+const spdVal=document.getElementById('spdVal'), strVal=document.getElementById('strVal');
+const spdLimRow=document.getElementById('spdLimRow'), strLimRow=document.getElementById('strLimRow');
+const spdLimFill=document.getElementById('spdLimFill'), strLimFill=document.getElementById('strLimFill');
+const spdBar=document.getElementById('spdBar'), strBar=document.getElementById('strBar');
+const spdText=document.getElementById('spdText'), strText=document.getElementById('strText');
+const corrPanel=document.getElementById('corrPanel'), corrInfo=document.getElementById('corrInfo');
+const btnRecord=document.getElementById('btnRecord'), btnDiscard=document.getElementById('btnDiscard');
+
+
+function setCenterBar(el, value, maxVal, posClass, negClass){
+  const norm=maxVal>1e-9?value/maxVal:0;
+  const pct=Math.min(Math.abs(norm)*50,50);
+  if(norm>=0){
+    el.className='b-fill '+posClass;
+    el.style.left='50%';
+    el.style.width=pct.toFixed(1)+'%';
+  }else{
+    el.className='b-fill '+negClass;
+    el.style.left=(50-pct).toFixed(1)+'%';
+    el.style.width=pct.toFixed(1)+'%';
+  }
+}
+
+
+let stepTypes=[], maxSteps=120;
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+}
+function isHumanProgressStep(st){
+  return st==='human'||st==='human_corr';
+}
+function updateProgressBar(){
+  const w=progCanvas.parentElement.clientWidth, h=18, r=5, pad=3;
+  if(progCanvas.width!==w||progCanvas.height!==h){progCanvas.width=w;progCanvas.height=h}
+  progCtx.clearRect(0,0,w,h);
+  roundRect(progCtx,0,0,w,h,r);
+  progCtx.fillStyle='rgba(30,30,30,.7)';
+  progCtx.fill();
+  if(maxSteps<=0||stepTypes.length===0){progLabel.textContent='0/'+maxSteps;return}
+  progCtx.save();
+  roundRect(progCtx,pad,pad,w-pad*2,h-pad*2,r-1);
+  progCtx.clip();
+  const inner=w-pad*2, pxPerStep=inner/maxSteps;
+  for(let i=0;i<stepTypes.length;i++){
+    const x0=pad+i*pxPerStep;
+    const x1=pad+(i+1)*pxPerStep;
+    const _st=stepTypes[i];
+    progCtx.fillStyle=isHumanProgressStep(_st)?'#c43c3c':'#3ca55c';
+    const rw=Math.ceil(x1-Math.floor(x0));
+    progCtx.fillRect(Math.floor(x0),pad,rw,h-pad*2);
+  }
+  const segments=[];
+  let a=0;
+  while(a<stepTypes.length){
+    let b=a+1;
+    while(b<stepTypes.length&&isHumanProgressStep(stepTypes[b])===isHumanProgressStep(stepTypes[a]))b++;
+    segments.push({start:a,end:b-1,len:b-a});
+    a=b;
+  }
+  const cy=pad+(h-pad*2)/2;
+  progCtx.font='600 '+Math.max(8,Math.min(12,Math.floor(h*0.6)))+'px -apple-system,BlinkMacSystemFont,sans-serif';
+  progCtx.textAlign='center';
+  progCtx.textBaseline='middle';
+  for(const seg of segments){
+    const x0s=pad+seg.start*pxPerStep;
+    const x1s=pad+(seg.end+1)*pxPerStep;
+    const cx=(x0s+x1s)/2;
+    const segW=x1s-x0s;
+    if(segW>=14){
+      progCtx.save();
+      progCtx.shadowColor='rgba(0,0,0,.55)';
+      progCtx.shadowBlur=2;
+      progCtx.fillStyle='#f5f5f8';
+      progCtx.fillText(String(seg.len),cx,cy);
+      progCtx.restore();
+    }
+  }
+  progCtx.restore();
+  progLabel.textContent=stepTypes.length+'/'+maxSteps;
+}
+
+
+function updateActionBars(){
+  setCenterBar(spdBar,curSpeed,physMaxSpeed,'fill-speed-pos','fill-speed-neg');
+  spdText.textContent=curSpeed.toFixed(3)+' m/s';
+  setCenterBar(strBar,curSteer,physMaxSteer,'fill-steer-pos','fill-steer-neg');
+  strText.textContent=(curSteer*57.2958).toFixed(1)+'\u00b0';
+}
+
+
+let _spdDragging=false, _strDragging=false;
+
+function updateLimUI(){
+  spdLimRow.classList.toggle('disabled',!isHumanMode);
+  strLimRow.classList.toggle('disabled',!isHumanMode);
+  spdLimFill.style.left='0';
+  spdLimFill.style.width=(capSpeedRatio*100).toFixed(1)+'%';
+  strLimFill.style.left='0';
+  strLimFill.style.width=(capSteerRatio*100).toFixed(1)+'%';
+  spdVal.textContent=(capSpeedRatio*physMaxSpeed).toFixed(3)+' m/s';
+  strVal.textContent=(capSteerRatio*physMaxSteer*57.2958).toFixed(1)+'\u00b0';
+  if(!_spdDragging) spdSlider.value=Math.round(capSpeedRatio*100);
+  if(!_strDragging) strSlider.value=Math.round(capSteerRatio*100);
+}
+
+spdSlider.addEventListener('mousedown',()=>{_spdDragging=true});
+spdSlider.addEventListener('touchstart',()=>{_spdDragging=true});
+spdSlider.addEventListener('input',()=>{
+  if(!isHumanMode)return;
+  capSpeedRatio=spdSlider.value/100;
+  updateLimUI();sendCaps();
+});
+spdSlider.addEventListener('mouseup',()=>{_spdDragging=false});
+spdSlider.addEventListener('touchend',()=>{_spdDragging=false});
+
+strSlider.addEventListener('mousedown',()=>{_strDragging=true});
+strSlider.addEventListener('touchstart',()=>{_strDragging=true});
+strSlider.addEventListener('input',()=>{
+  if(!isHumanMode)return;
+  capSteerRatio=strSlider.value/100;
+  updateLimUI();sendCaps();
+});
+strSlider.addEventListener('mouseup',()=>{_strDragging=false});
+strSlider.addEventListener('touchend',()=>{_strDragging=false});
+
+function sendCaps(){
+  if(statusWs&&statusWs.readyState===WebSocket.OPEN)
+    statusWs.send(JSON.stringify({type:'set_caps',speed_ratio:capSpeedRatio,steer_ratio:capSteerRatio}));
+}
+
+
+const bevCanvas=document.getElementById('bevCanvas'), bevCtx=bevCanvas.getContext('2d');
+function connectBEV(){
+  bevWs=new WebSocket(`${WS}/ws/bev`);bevWs.binaryType='arraybuffer';
+  bevWs.onopen=()=>{document.getElementById('liveDot').className='dot dot-live';document.getElementById('liveLabel').textContent='Live';hideToast()};
+  bevWs.onmessage=(e)=>{
+    const blob=new Blob([e.data],{type:'image/jpeg'}),url=URL.createObjectURL(blob),img=new Image();
+    img.onload=()=>{if(bevCanvas.width!==img.width||bevCanvas.height!==img.height){bevCanvas.width=img.width;bevCanvas.height=img.height}bevCtx.imageSmoothingEnabled=false;bevCtx.drawImage(img,0,0);URL.revokeObjectURL(url)};
+    img.src=url;
+  };
+  bevWs.onclose=()=>{document.getElementById('liveDot').className='dot dot-off';document.getElementById('liveLabel').textContent='Disconnected';showToast();setTimeout(connectBEV,2000)};
+}
+
+
+const LEGEND_FONT={size:12,family:'-apple-system,sans-serif'};
+const BAR_LEGEND_LABELS={color:'#888',font:LEGEND_FONT,boxWidth:12,padding:12};
+const LINE_LEGEND_LABELS={
+  color:'#888',
+  font:LEGEND_FONT,
+  usePointStyle:true,
+  pointStyle:'line',
+  pointStyleWidth:36,
+  boxWidth:36,
+  boxHeight:4,
+  padding:12
+};
+
+
+const bufCtx=document.getElementById('bufChart').getContext('2d');
+const bufChart=new Chart(bufCtx,{
+  type:'bar',
+  data:{
+    labels:['RL Samples','Human Samples'],
+    datasets:[
+      {label:'Normal RL Buffer',              data:[0,0], backgroundColor:'rgba(30,132,73,0.82)', barPercentage:0.42, categoryPercentage:0.62, maxBarThickness:20},
+      {label:'Correction RL Buffer',          data:[0,0], backgroundColor:'rgba(39,174,96,0.78)', barPercentage:0.42, categoryPercentage:0.62, maxBarThickness:20},
+      {label:'F-Nomal RL Buffer',            data:[0,0], backgroundColor:'rgba(0,230,118,0.88)', barPercentage:0.42, categoryPercentage:0.62, maxBarThickness:20},
+      {label:'Normal Human Buffer',           data:[0,0], backgroundColor:'rgba(192,57,43,0.82)', barPercentage:0.42, categoryPercentage:0.62, maxBarThickness:20},
+      {label:'Correction Human Buffer',       data:[0,0], backgroundColor:'rgba(231,76,60,0.78)', barPercentage:0.42, categoryPercentage:0.62, maxBarThickness:20},
+    ]
+  },
+  options:{
+    indexAxis:'y',
+    responsive:true,maintainAspectRatio:false,animation:{duration:300},
+    plugins:{
+      legend:{position:'top',align:'end',labels:BAR_LEGEND_LABELS},
+      datalabels:{
+        color:'#fff',font:{size:11,weight:'bold',family:'-apple-system,sans-serif'},
+        anchor:'center',align:'center',
+        display:ctx=>ctx.dataset.data[ctx.dataIndex]>0,
+        formatter:v=>v
+      }
+    },
+    scales:{
+      x:{stacked:true,ticks:{color:'#555',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'},title:{display:true,text:'Samples',color:'#666',font:{size:10}}},
+      y:{stacked:true,ticks:{color:'#aaa',font:{size:11,weight:'bold'}},grid:{display:false}}
+    }
+  },
+  plugins:[ChartDataLabels]
+});
+const _bufPrev={rlN:0,rlC:0,rlF:0,huN:0,huC:0};
+const _bufWrap=document.querySelector('.buf-panel .chart-wrap');
+
+function spawnFloater(delta,dsIdx,barIdx){
+  let cx=60,cy=40;
+  try{
+    const bar=bufChart.getDatasetMeta(dsIdx).data[barIdx];
+    if(bar){
+      cx=(bar.base+bar.x)/2;
+      cy=bar.y;
+    }
+  }catch(e){}
+  const el=document.createElement('span');
+  el.className='buf-floater';
+  el.textContent='+'+delta;
+  el.style.color='#f472b6';
+  el.style.left=cx+'px';
+  el.style.top=(cy-22)+'px';
+  el.style.transform='translateX(-50%)';
+  _bufWrap.appendChild(el);
+  el.addEventListener('animationend',()=>el.remove());
+}
+
+const donutEpTotalState={n:0};
+const donutCenterLabelPlugin={
+  id:'donutCenterLabel',
+  afterDraw(chart){
+    if(chart.config.type!=='doughnut')return;
+    const{ctx,chartArea}=chart;
+    if(!chartArea)return;
+    const cx=(chartArea.left+chartArea.right)/2;
+    const cy=(chartArea.top+chartArea.bottom)/2;
+    const n=donutEpTotalState.n;
+    ctx.save();
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    ctx.fillStyle='#f0f0f5';
+    ctx.font='700 22px -apple-system,BlinkMacSystemFont,sans-serif';
+    ctx.fillText(String(n),cx,cy-7);
+    ctx.fillStyle='#6e6e82';
+    ctx.font='600 9px -apple-system,BlinkMacSystemFont,sans-serif';
+    ctx.fillText('EPISODES',cx,cy+11);
+    ctx.restore();
+  }
+};
+
+const PIE_SLICES=[
+  {key:'rl_pure_success',label:'RL-only Succ',color:'rgba(52,211,153,0.85)'},
+  {key:'human_success',label:'RL-Human Succ',color:'rgba(96,165,250,0.85)'},
+  {key:'correction_success',label:'Corr Succ',color:'rgba(251,191,36,0.85)'},
+  {key:'discard',label:'Discard',color:'rgba(244,114,182,0.82)'}
+];
+const _piePrev={vals:PIE_SLICES.map(()=>0)};
+const _pieWrap=document.querySelector('.pie-panel .chart-wrap');
+function spawnPieFloater(text,x,y,color){
+  const el=document.createElement('span');
+  el.className='buf-floater';
+  el.textContent=text;
+  el.style.color=color||'#f472b6';
+  el.style.left=x+'px';
+  el.style.top=y+'px';
+  el.style.transform='translateX(-50%)';
+  _pieWrap.appendChild(el);
+  el.addEventListener('animationend',()=>el.remove());
+}
+const pieCtx=document.getElementById('pieChart').getContext('2d');
+const pieChart=new Chart(pieCtx,{
+  type:'doughnut',
+  data:{
+    labels:PIE_SLICES.map(s=>s.label),
+    datasets:[{
+      data:PIE_SLICES.map(()=>0),
+      backgroundColor:PIE_SLICES.map(s=>s.color),
+      borderColor:'rgba(255,255,255,.12)',
+      borderWidth:1,
+      hoverOffset:4
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,cutout:'62%',circumference:360,rotation:-90,animation:{duration:260},
+    layout:{padding:{right:4}},
+    plugins:{
+      legend:{position:'right',align:'center',labels:{...BAR_LEGEND_LABELS}},
+      tooltip:{
+        callbacks:{
+          label(ctx){
+            const v=ctx.parsed||0;
+            const t=ctx.dataset.data.reduce((a,b)=>a+b,0)||1;
+            return ' '+ctx.label+': '+v+' ('+((v/t)*100).toFixed(1)+'%)';
+          }
+        }
+      },
+      datalabels:{
+        color:'#fff',
+        font:{size:11,weight:'700',family:'-apple-system,sans-serif'},
+        formatter:(v,ctx)=>{const n=ctx.dataset.data[ctx.dataIndex];return n>0?n:'';},
+        display:ctx=>ctx.dataset.data[ctx.dataIndex]>0
+      }
+    }
+  },
+  plugins:[ChartDataLabels,donutCenterLabelPlugin]
+});
+
+function updatePieChart(s,episodeTotal){
+  const pc=s.pie_counts||{};
+  const vals=PIE_SLICES.map(x=>Number(pc[x.key])||0);
+  const ep=typeof episodeTotal==='number'?episodeTotal:0;
+  const prevVals=_piePrev.vals.slice();
+  const deltas=vals.map((v,i)=>v-prevVals[i]);
+  pieChart.data.datasets[0].data=vals;
+  donutEpTotalState.n=ep;
+  pieChart.update();
+  _piePrev.vals=vals.slice();
+  if(!deltas.some(d=>d>0))return;
+  setTimeout(()=>{
+    const meta=pieChart.getDatasetMeta(0);
+    if(!meta||!meta.data)return;
+    for(let i=0;i<deltas.length;i++){
+      if(deltas[i]<=0)continue;
+      const arc=meta.data[i];
+      if(!arc||typeof arc.getCenterPoint!=='function')continue;
+      const pt=arc.getCenterPoint();
+      spawnPieFloater('+'+deltas[i],pt.x,pt.y-8,'#f472b6');
+    }
+  },320);
+}
+
+function updateBufChart(s){
+  const rlN=s.rl_buf_size??0, rlC=s.correction_rl_size??0, rlF=s.correction_failed_normal_rl_size??0;
+  const huN=s.human_buf_size??0, huC=s.correction_human_size??0;
+
+  const dRlN=rlN-_bufPrev.rlN, dRlC=rlC-_bufPrev.rlC, dRlF=rlF-_bufPrev.rlF;
+  const dHuN=huN-_bufPrev.huN, dHuC=huC-_bufPrev.huC;
+  _bufPrev.rlN=rlN;_bufPrev.rlC=rlC;_bufPrev.rlF=rlF;_bufPrev.huN=huN;_bufPrev.huC=huC;
+
+  bufChart.data.datasets[0].data=[rlN,0];
+  bufChart.data.datasets[1].data=[rlC,0];
+  bufChart.data.datasets[2].data=[rlF,0];
+  bufChart.data.datasets[3].data=[0,huN];
+  bufChart.data.datasets[4].data=[0,huC];
+  bufChart.update();
+
+  if(dRlN>0||dRlC>0||dRlF>0||dHuN>0||dHuC>0){
+    setTimeout(()=>{
+      if(dRlN>0) spawnFloater(dRlN, 0, 0);
+      if(dRlC>0) spawnFloater(dRlC, 1, 0);
+      if(dRlF>0) spawnFloater(dRlF, 2, 0);
+      if(dHuN>0) spawnFloater(dHuN, 3, 1);
+      if(dHuC>0) spawnFloater(dHuC, 4, 1);
+    },320);
+  }
+}
+
+const SLOT_PRIOR_TRAIN='#00e066';
+const SLOT_PRIOR_BAD='#ff2838';
+const SLOT_PRIOR_TARGET='#ffe600';
+const SLOT_FILL_ALPHA=0.52;
+function _slotPriorFill(hex,a){
+  const h=hex.replace('#','');
+  const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+const SLOT_FILL_TRAIN=_slotPriorFill(SLOT_PRIOR_TRAIN,SLOT_FILL_ALPHA);
+const SLOT_FILL_BAD=_slotPriorFill(SLOT_PRIOR_BAD,SLOT_FILL_ALPHA);
+const SLOT_FILL_TARGET=_slotPriorFill(SLOT_PRIOR_TARGET,SLOT_FILL_ALPHA);
+const SCENE_BOUNDARY_PURPLE='rgba(167,139,250,0.92)';
+const SCENE_BOUNDARY_W=2;
+const SLOT_EDGE_BLUE='#33c3ff';
+const SLOT_EDGE_W=1;
+function _layoutSlotMapCanvas(img,cvs,sc){
+  const cw=img.clientWidth,ch=img.clientHeight;
+  const nw=sc.width,nh=sc.height;
+  if(!cw||!ch||!nw||!nh)return;
+  const ir=nw/nh,wr=cw/ch;
+  let dw,dh,ox,oy;
+  if(ir>wr){dw=cw;dh=cw/ir;ox=0;oy=(ch-dh)*0.5;}
+  else{dh=ch;dw=ch*ir;ox=(cw-dw)*0.5;oy=0;}
+  cvs.style.left=ox+'px';
+  cvs.style.top=oy+'px';
+  cvs.style.width=dw+'px';
+  cvs.style.height=dh+'px';
+  cvs.width=nw;
+  cvs.height=nh;
+}
+let _trLastCsid=null;
+let _lastSlotMapStatus=null;
+function _parseSlotSceneId(v){
+  if(v==null||v==='')return 0;
+  const n=Number(v);
+  return Number.isFinite(n)?n:0;
+}
+function _parseTargetSlotIndex(v){
+  if(v==null||v==='')return -1;
+  const n=Number(v);
+  if(!Number.isFinite(n))return -1;
+  return Math.trunc(n);
+}
+function drawTrainingSlotMap(s){
+  _lastSlotMapStatus=s;
+  const tm=s.training_slot_map;
+  const img=document.getElementById('slotResultImg');
+  const cvs=document.getElementById('slotResultCanvas');
+  const rt=document.getElementById('slotResultTabs');
+  if(!tm||!tm.scenes||!tm.scenes.length){
+    if(img)img.style.display='none';
+    if(rt)rt.innerHTML='';
+    _trLastCsid=null;
+    return;
+  }
+  const csid=_parseSlotSceneId(s.current_scene_id);
+  const ctgt=_parseTargetSlotIndex(s.current_target_slot_index);
+  const sc=tm.scenes.find(x=>Number(x.scene_id)===csid)||tm.scenes[0];
+  if(!sc||!img||!cvs)return;
+  const sid=Number(sc.scene_id);
+  if(rt){
+    rt.innerHTML='';
+    if(tm.scenes.length>1){
+      tm.scenes.forEach(S=>{
+        const sp=document.createElement('span');
+        sp.className='slot-result-tab'+(Number(S.scene_id)===csid?' active':'');
+        sp.textContent=S.scene_name||('S'+S.scene_id);
+        rt.appendChild(sp);
+      });
+    }
+  }
+  const trainSet=new Set((tm.trainable||[]).map(p=>String(p[0])+':'+String(p[1])));
+  const runOverlay=()=>{
+    if(!img.complete||!img.naturalWidth)return;
+    _layoutSlotMapCanvas(img,cvs,sc);
+    const ctx=cvs.getContext('2d');
+    ctx.clearRect(0,0,cvs.width,cvs.height);
+    const rest=[];
+    const tg=[];
+    for(const sl of sc.slots){
+      if(sl.too_small){rest.push({sl,t:'small'});continue;}
+      const idx=Number(sl.slot_index);
+      const k=String(sid)+':'+String(idx);
+      const isTr=trainSet.has(k);
+      if(sid===csid&&idx===ctgt)tg.push(sl);
+      else if(isTr)rest.push({sl,t:'ok'});
+      else rest.push({sl,t:'bad'});
+    }
+    const drawBoundaryPolys=(polys)=>{
+      if(!polys||!polys.length)return;
+      ctx.strokeStyle=SCENE_BOUNDARY_PURPLE;
+      ctx.lineWidth=SCENE_BOUNDARY_W;
+      ctx.lineJoin='round';
+      for(const b of polys){
+        const poly=b.polygon;if(!poly||poly.length<3)continue;
+        ctx.beginPath();
+        ctx.moveTo(poly[0][0],poly[0][1]);
+        for(let i=1;i<poly.length;i++)ctx.lineTo(poly[i][0],poly[i][1]);
+        ctx.closePath();
+        ctx.stroke();
+      }
+    };
+    const fillStroke=(sl,fill)=>{
+      const poly=sl.polygon;if(!poly||poly.length<3)return;
+      ctx.beginPath();
+      ctx.moveTo(poly[0][0],poly[0][1]);
+      for(let i=1;i<poly.length;i++)ctx.lineTo(poly[i][0],poly[i][1]);
+      ctx.closePath();
+      ctx.fillStyle=fill;
+      ctx.fill();
+      ctx.lineJoin='round';
+      ctx.strokeStyle=SLOT_EDGE_BLUE;
+      ctx.lineWidth=SLOT_EDGE_W;
+      ctx.stroke();
+    };
+    for(const x of rest){
+      if(x.t==='ok')fillStroke(x.sl,SLOT_FILL_TRAIN);
+      else fillStroke(x.sl,SLOT_FILL_BAD);
+    }
+    for(const sl of tg){
+      fillStroke(sl,SLOT_FILL_TARGET);
+    }
+    drawBoundaryPolys(sc.boundaries);
+  };
+  const afterImgReady=()=>{
+    img.style.display='block';
+    requestAnimationFrame(runOverlay);
+  };
+  if(_trLastCsid!==csid){
+    _trLastCsid=csid;
+    img.onload=afterImgReady;
+    img.src='data:image/jpeg;base64,'+sc.image_b64;
+  }else if(img.complete&&img.naturalWidth){
+    afterImgReady();
+  }
+}
+(function initSlotMapResize(){
+  const redraw=()=>{if(_lastSlotMapStatus)drawTrainingSlotMap(_lastSlotMapStatus)};
+  if(typeof ResizeObserver!=='undefined'){
+    const ro=new ResizeObserver(redraw);
+    ['slotMapImgBox','slotMapStack','slotMapInner'].forEach(id=>{
+      const el=document.getElementById(id);
+      if(el)ro.observe(el);
+    });
+  }
+  let rt=0;
+  window.addEventListener('resize',()=>{
+    clearTimeout(rt);
+    rt=setTimeout(redraw,48);
+  });
+})();
+
+
+function connectStatus(){
+  statusWs=new WebSocket(`${WS}/ws/status`);
+  statusWs.onmessage=(e)=>{
+    const data=JSON.parse(e.data);
+    const s=data.status||{};
+    isHumanMode=!!s.is_human;
+    if(typeof s.phys_max_speed==='number') physMaxSpeed=s.phys_max_speed;
+    if(typeof s.phys_max_steer==='number') physMaxSteer=s.phys_max_steer;
+    if(!_spdDragging && typeof s.cap_speed_ratio==='number') capSpeedRatio=s.cap_speed_ratio;
+    if(!_strDragging && typeof s.cap_steer_ratio==='number') capSteerRatio=s.cap_steer_ratio;
+    if(typeof s.current_speed==='number') curSpeed=s.current_speed;
+    if(typeof s.current_steer==='number') curSteer=s.current_steer;
+    if(Array.isArray(s.step_types)) stepTypes=s.step_types;
+    if(typeof s.max_steps==='number') maxSteps=s.max_steps;
+    updateProgressBar();
+    updateActionBars();
+    updateLimUI();
+    updateBufChart(s);
+    updatePieChart(s,(data.history||[]).length);
+    updateRewardChart(data.history||[]);
+    drawTrainingSlotMap(s);
+    if(s.correction_pp_blocked) showPpToast();
+    hideToast();
+  };
+  statusWs.onclose=()=>{showToast();setTimeout(connectStatus,2000)};
+}
+
+
+function connectCorrection(){
+  corrWs=new WebSocket(`${WS}/ws/correction`);
+  corrWs.onmessage=(e)=>{
+    const d=JSON.parse(e.data);
+    if(d.type==='correction_request'){
+      activateCorrection(d.fail_status||'—', d.rl_steps??0);
+    }
+  };
+  corrWs.onclose=()=>{setTimeout(connectCorrection,2000)};
+}
+function activateCorrection(status, steps){
+  corrActive=true;
+  corrPanel.classList.add('active');
+  corrInfo.classList.add('active-text');
+  corrInfo.innerHTML='<span class="fail-tag">'+status+'</span> · RL Steps '+steps+' — Select action';
+  btnRecord.disabled=false;
+  btnDiscard.disabled=false;
+}
+function deactivateCorrection(){
+  corrActive=false;
+  corrPanel.classList.remove('active');
+  corrInfo.classList.remove('active-text');
+  corrInfo.textContent='Correction — Idle';
+  btnRecord.disabled=true;
+  btnDiscard.disabled=true;
+}
+function sendCorrection(ch){
+  if(!corrActive) return;
+  deactivateCorrection();
+  if(corrWs&&corrWs.readyState===WebSocket.OPEN)corrWs.send(JSON.stringify({choice:ch}));
+}
+
+
+const rwCtx=document.getElementById('rewardChart').getContext('2d');
+const rwChart=new Chart(rwCtx,{
+  type:'line',
+  data:{labels:[],datasets:[
+    {label:'Ep Reward',data:[],borderColor:'rgba(251,146,60,0.65)',backgroundColor:'rgba(251,146,60,.07)',fill:true,tension:.5,pointRadius:0,pointHoverRadius:4,borderWidth:1.6},
+    {label:'Success Rate',data:[],borderColor:'rgba(196,181,253,0.65)',backgroundColor:'rgba(196,181,253,.07)',fill:true,tension:.5,pointRadius:0,pointHoverRadius:3,borderWidth:1.1,yAxisID:'yr'}
+  ]},
+  options:{
+    responsive:true,maintainAspectRatio:false,animation:{duration:240},
+    plugins:{
+      legend:{position:'top',align:'end',labels:LINE_LEGEND_LABELS},
+      datalabels:{display:false}
+    },
+    scales:{
+      x:{ticks:{color:'#444',maxTicksLimit:10,font:{size:10}},grid:{display:false}},
+      y:{
+        position:'left',
+        border:{display:false},
+        ticks:{color:'rgba(251,146,60,.72)',font:{size:10}},
+        grid:{color:'rgba(255,255,255,.04)'}
+      },
+      yr:{position:'right',min:0,max:1,border:{display:false},ticks:{color:'rgba(196,181,253,.72)',font:{size:10},callback:v=>(v*100|0)+'%'},grid:{drawOnChartArea:false}}
+    }
+  }
+});
+
+
+const intCtx=document.getElementById('interventionChart').getContext('2d');
+const intChart=new Chart(intCtx,{
+  type:'line',
+  data:{
+    labels:[],
+    datasets:[{
+      label:'Intervention Rate',
+      data:[],
+      borderColor:'rgba(229,83,75,0.62)',
+      backgroundColor:'rgba(229,83,75,0.08)',
+      fill:true,
+      tension:.5,
+      pointRadius:0,
+      pointHoverRadius:4,
+      borderWidth:1.75,
+      borderJoinStyle:'round'
+    }]
+  },
+  options:{
+    responsive:true,
+    maintainAspectRatio:false,
+    animation:{duration:220,easing:'easeOutQuart'},
+    interaction:{mode:'index',intersect:false},
+    plugins:{
+      legend:{position:'top',align:'end',labels:LINE_LEGEND_LABELS},
+      tooltip:{
+        backgroundColor:'rgba(22,22,28,.94)',
+        titleColor:'#c8c8d4',
+        bodyColor:'#f0f0f5',
+        borderColor:'rgba(255,255,255,.08)',
+        borderWidth:1,
+        padding:10,
+        callbacks:{
+          label(ctx){const v=ctx.parsed.y;return ' Intervention rate: '+((v*100).toFixed(1))+'%'}
+        }
+      },
+      datalabels:{display:false}
+    },
+    scales:{
+      x:{
+        ticks:{color:'#5a5a68',maxTicksLimit:12,font:{size:10}},
+        grid:{display:false}
+      },
+      y:{
+        min:0,
+        max:1,
+        border:{display:false},
+        ticks:{
+          color:'rgba(229,83,75,.65)',
+          font:{size:10},
+          callback:v=>((v*100)|0)+'%',
+          padding:6
+        },
+        grid:{color:'rgba(255,255,255,.035)'}
+      }
+    }
+  }
+});
+
+const EP_ROLL_WIN=20;
+
+let _histLen=0;
+function rollingBinaryRate(h,key,W){
+  let s=0;const out=[];
+  for(let i=0;i<h.length;i++){
+    const bit=h[i][key]?1:0;
+    s+=bit;
+    if(i>=W)s-=h[i-W][key]?1:0;
+    out.push(s/Math.min(i+1,W));
+  }
+  return out;
+}
+function updateRewardChart(h){
+  if(h.length===_histLen)return;
+  _histLen=h.length;
+  const W=EP_ROLL_WIN;
+  let sumR=0;const rwRoll=[];
+  for(let i=0;i<h.length;i++){
+    sumR+=h[i].reward;
+    if(i>=W)sumR-=h[i-W].reward;
+    rwRoll.push(sumR/Math.min(i+1,W));
+  }
+  let ss=0;const sr=[];
+  for(let i=0;i<h.length;i++){ss+=h[i].success?1:0;if(i>=W)ss-=h[i-W].success?1:0;sr.push(ss/Math.min(i+1,W))}
+  const labels=h.map(x=>x.episode);
+  rwChart.data.labels=labels;
+  rwChart.data.datasets[0].data=rwRoll;
+  rwChart.data.datasets[1].data=sr;
+  rwChart.update();
+
+  const intRate=rollingBinaryRate(h,'had_intervention',W);
+  intChart.data.labels=labels;
+  intChart.data.datasets[0].data=intRate;
+  intChart.update();
+}
+
+
+function showToast(){document.getElementById('toast').classList.add('show')}
+function hideToast(){document.getElementById('toast').classList.remove('show')}
+
+let _ppTimer=null;
+function showPpToast(){
+  const el=document.getElementById('ppToast');
+  el.classList.add('visible');
+  if(_ppTimer) clearTimeout(_ppTimer);
+  _ppTimer=setTimeout(()=>{el.classList.remove('visible');_ppTimer=null},2500);
+}
+
+const slotPickerLayer=document.getElementById('slotPickerLayer');
+const slotPickerImg=document.getElementById('slotPickerImg');
+const slotPickerOv=document.getElementById('slotPickerOv');
+const slotSceneTabs=document.getElementById('slotSceneTabs');
+let _spPayload=null,_spScenes=[],_spSceneIdx=0,_spUserExcluded=new Set(),_spPoll=null,_spKeyHandler=null;
+
+function pointInPolygon(x,y,vs){
+  let inside=false;
+  for(let i=0,j=vs.length-1;i<vs.length;j=i++){
+    const xi=vs[i][0],yi=vs[i][1],xj=vs[j][0],yj=vs[j][1];
+    const inter=((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi+1e-9)+xi);
+    if(inter)inside=!inside;
+  }
+  return inside;
+}
+function _spKey(k){return k[0]+':'+k[1];}
+function _spDrawBoundaryPolysOnCtx(ctx, polys){
+  if(!polys||!polys.length)return;
+  ctx.strokeStyle=SCENE_BOUNDARY_PURPLE;
+  ctx.lineWidth=SCENE_BOUNDARY_W;
+  ctx.lineJoin='round';
+  for(const b of polys){
+    const poly=b.polygon;
+    if(!poly||poly.length<3)continue;
+    ctx.beginPath();
+    ctx.moveTo(poly[0][0],poly[0][1]);
+    for(let i=1;i<poly.length;i++)ctx.lineTo(poly[i][0],poly[i][1]);
+    ctx.closePath();
+    ctx.stroke();
+  }
+}
+function _spDrawSceneOnCtx(ctx, sc){
+  for(const sl of sc.slots){
+    const poly=sl.polygon;
+    if(poly.length<3)continue;
+    const k=_spKey([sc.scene_id,sl.slot_index]);
+    let red=sl.too_small||_spUserExcluded.has(k);
+    ctx.beginPath();
+    ctx.moveTo(poly[0][0],poly[0][1]);
+    for(let i=1;i<poly.length;i++)ctx.lineTo(poly[i][0],poly[i][1]);
+    ctx.closePath();
+    ctx.fillStyle=red?SLOT_FILL_BAD:SLOT_FILL_TRAIN;
+    ctx.fill();
+    ctx.lineJoin='round';
+    ctx.strokeStyle=SLOT_EDGE_BLUE;
+    ctx.lineWidth=SLOT_EDGE_W;
+    ctx.stroke();
+  }
+  // label_output.json 中 label===boundary 的边线最后画，避免被车位半透明填充盖住
+  _spDrawBoundaryPolysOnCtx(ctx, sc.boundaries||[]);
+}
+function _spDraw(){
+  if(!_spPayload||!_spScenes.length)return;
+  const sc=_spScenes[_spSceneIdx];
+  const w=sc.width,h=sc.height;
+  slotPickerOv.width=w;slotPickerOv.height=h;
+  const ctx=slotPickerOv.getContext('2d');
+  ctx.clearRect(0,0,w,h);
+  _spDrawSceneOnCtx(ctx, sc);
+}
+function _spLoadSceneImage(sc){
+  return new Promise((resolve,reject)=>{
+    const im=new Image();
+    im.onload=()=>resolve(im);
+    im.onerror=reject;
+    im.src='data:image/jpeg;base64,'+sc.image_b64;
+  });
+}
+async function _spBuildScenePngB64List(){
+  const out=[];
+  for(const sc of _spScenes){
+    const w=sc.width,h=sc.height;
+    const c=document.createElement('canvas');
+    c.width=w;
+    c.height=h;
+    const ctx=c.getContext('2d');
+    const im=await _spLoadSceneImage(sc);
+    ctx.drawImage(im,0,0,w,h);
+    _spDrawSceneOnCtx(ctx, sc);
+    const u=c.toDataURL('image/png');
+    const parts=u.split(',');
+    const b64=parts.length>1?parts[1]:parts[0];
+    out.push({scene_id:sc.scene_id,png_b64:b64});
+  }
+  return out;
+}
+function _spSwitchScene(i){
+  _spSceneIdx=i;
+  const sc=_spScenes[_spSceneIdx];
+  slotPickerImg.src='data:image/jpeg;base64,'+sc.image_b64;
+  slotPickerImg.onload=()=>{_spDraw();};
+  document.querySelectorAll('.slot-tab').forEach((t,idx)=>t.classList.toggle('active',idx===_spSceneIdx));
+}
+function _spWireClick(){
+  slotPickerOv.onclick=(ev)=>{
+    const sc=_spScenes[_spSceneIdx];
+    const rect=slotPickerOv.getBoundingClientRect();
+    const x=(ev.clientX-rect.left)*(slotPickerOv.width/rect.width);
+    const y=(ev.clientY-rect.top)*(slotPickerOv.height/rect.height);
+    const cand=[];
+    for(const sl of sc.slots){
+      if(sl.too_small)continue;
+      if(sl.polygon.length>=3&&pointInPolygon(x,y,sl.polygon))
+        cand.push(sl);
+    }
+    cand.sort((a,b)=>{
+      const area=(p)=>{let s=0;for(let i=0,n=p.length;i<n;i++){const j=(i+1)%n;s+=p[i][0]*p[j][1]-p[j][0]*p[i][1];}return Math.abs(s)/2;};
+      return area(a.polygon)-area(b.polygon);
+    });
+    const hit=cand[0];
+    if(!hit)return;
+    const k=_spKey([sc.scene_id,hit.slot_index]);
+    if(_spUserExcluded.has(k))_spUserExcluded.delete(k);else _spUserExcluded.add(k);
+    _spDraw();
+  };
+}
+async function _spConfirm(){
+  if(!_spPayload)return;
+  const train=[];
+  for(const sc of _spScenes){
+    for(const sl of sc.slots){
+      if(sl.too_small)continue;
+      const k=_spKey([sc.scene_id,sl.slot_index]);
+      if(!_spUserExcluded.has(k))train.push([sc.scene_id,sl.slot_index]);
+    }
+  }
+  if(train.length<1){alert('Keep at least one trainable slot (green).');return;}
+  let scene_pngs=[];
+  try{
+    scene_pngs=await _spBuildScenePngB64List();
+  }catch(e){
+    console.warn('slot picker composite export failed',e);
+  }
+  try{
+    const r=await fetch('/api/slot_picker_confirm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slots:train,scene_pngs})});
+    if(!r.ok){
+      let msg='Confirm failed';
+      try{const e=await r.json();const d=e.detail;msg=(typeof d==='string')?d:JSON.stringify(d);}catch(_){msg='HTTP '+r.status;}
+      alert(msg);return;
+    }
+    _spTeardown();
+  }catch(err){alert('Request failed: '+err);}
+}
+function _spTeardown(){
+  if(_spPoll){clearInterval(_spPoll);_spPoll=null;}
+  if(_spKeyHandler){document.removeEventListener('keydown',_spKeyHandler);_spKeyHandler=null;}
+  slotPickerLayer.classList.remove('show');
+  slotPickerLayer.setAttribute('aria-hidden','true');
+  _spPayload=null;
+}
+function _spStart(payload){
+  _spPayload=payload;
+  _spScenes=payload.scenes||[];
+  _spUserExcluded=new Set();
+  _spSceneIdx=0;
+  slotSceneTabs.innerHTML='';
+  if(_spScenes.length>1){
+    _spScenes.forEach((sc,i)=>{
+      const b=document.createElement('button');
+      b.type='button';b.className='slot-tab'+(i===0?' active':'');
+      b.textContent=(sc.scene_name||('Scene '+sc.scene_id));
+      b.onclick=()=>_spSwitchScene(i);
+      slotSceneTabs.appendChild(b);
+    });
+  }
+  slotPickerLayer.classList.add('show');
+  slotPickerLayer.setAttribute('aria-hidden','false');
+  if(_spScenes.length===0){alert('No slot polygons found.');_spTeardown();return;}
+  _spSwitchScene(0);
+  _spWireClick();
+  _spKeyHandler=(e)=>{
+    if(e.key==='Enter'){
+      e.preventDefault();
+      _spConfirm();
+    }
+  };
+  document.addEventListener('keydown',_spKeyHandler);
+}
+function pollSlotPickerPayload(){
+  _spPoll=setInterval(async ()=>{
+    try{
+      const r=await fetch('/api/slot_picker_payload');
+      const j=await r.json();
+      if(j.active&&j.scenes&&j.scenes.length){
+        clearInterval(_spPoll);_spPoll=null;
+        _spStart(j);
+      }
+    }catch(_){}
+  },400);
+}
+pollSlotPickerPayload();
+
+
+connectBEV();connectStatus();connectCorrection();
+updateProgressBar();updateLimUI();updateActionBars();deactivateCorrection();
+</script>
+</body>
+</html>

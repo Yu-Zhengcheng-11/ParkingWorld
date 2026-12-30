@@ -1,0 +1,6 @@
+<!-- lqr_controller -->
+<launch>
+  <node pkg="lqr_controller" type="lqr_controller_node" name="lqr_controller" output="screen">
+    <rosparam file="$(find configs)/control/control_params.yaml" command="load" />
+  </node>
+</launch>

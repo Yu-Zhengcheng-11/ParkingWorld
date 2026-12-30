@@ -1,0 +1,6 @@
+<!-- controller -->
+<launch>	
+	<node pkg="steer_controller" type="pure_pursuit" name="pure_pursuit" output="screen">
+	    <rosparam file="$(find configs)/control/control_params.yaml" command="load" />
+	</node>
+</launch>
