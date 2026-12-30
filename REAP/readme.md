@@ -96,7 +96,43 @@ render_mode = 'render' #render模式渲染原图，lightup模式渲染提亮后�
 ```Shell
 cd src
 python ./train/evaluate.py
+# 或使用完整评估脚本（支持 SAC.pt）：
+cd ..
+python src/train/evaluate_model.py --checkpoint /path/to/ParkingWorld/pretrained_model/e2e/SAC.pt --num_episodes 200
 ```
+
+### Human-in-the-Loop (HITL) 人类在环交互与纠错训练
+
+人类在环交互代码位于 `src/train/`（`train_hitl.py`、`collect_hitl_demo.py`、`hitl_scheduler.py`、`hitl_slot_picker.py`、`hitl_visualizer.py`、`hitl_dashboard/`），配置文件为 `src/config/configs_hitl.py`。
+
+> 注意：运行在线仿真训练需先按 [src/simulator/README.md](src/simulator/README.md) 接入实现 `SimToolkit` 接口的 3DGS 仿真后端。
+
+#### 1. 采集初始人类示教（可选）
+```Shell
+cd REAP
+python -m src.train.collect_hitl_demo --num_success 5
+```
+- 使用 `W/S` 控制前进/倒车，`A/D` 控制左转/右转；成功泊入后自动写入 `human_buffer_path/human/`，失败回合默认丢弃（可加 `--save_failed` 保留）。
+
+#### 2. 启动 HITL / 纠错强化学习训练与 Web 看板
+```Shell
+cd REAP
+python -m src.train.train_hitl
+# 跳过网页选车位，直接随机抽样 N 个车位：
+# python -m src.train.train_hitl --skip_slot_picker --selected_slot_num 10
+```
+
+#### 3. 交互操作说明（Web 看板 `http://127.0.0.1:8765` + 键盘）
+1. **训练前选车位**：启动后在浏览器打开 `http://127.0.0.1:8765`，在语义 BEV 图上点击切换可训练车位（绿色）与排除车位（红色），按 **`Enter`** 确认开始训练。
+2. **在线人工接管**：
+   - 默认由 RL 策略控制；在约 1.5 秒内**连续按两次 `P`（`p p`）**可随时切换 **RL / HUMAN** 模式。
+   - 接管后用 **`W / S / A / D`** 平滑驾驶（长按加速/加大转角，松开自动回零），也可在看板中实时拖动速度/转角上限（`Spe Lim` / `Ste Lim`）。
+3. **纠错回溯（错题本机制）**：
+   - 当 RL 回合失败（碰撞 / 超时 / 越界）时，看板的 **Correction** 面板会激活：
+     - 选择 **Record（`r`）**：回溯到关键状态并由人类演示正确泊车，形成成对的失败/纠错经验存入 Correction Buffer；
+     - 选择 **Discard（`d`）**：放弃纠错，直接进入下一回合。
+   - 纠错进行中会暂时锁定 `p p` 切换，直至本次纠错结束。
+4. **实时监控**：看板通过 WebSocket 实时展示 BEV 画面（`/ws/bev`）、RL/Human/Correction Buffer 容量、成功率与奖励曲线及各车位训练状态（`/ws/status`）。
 
 
 ---
